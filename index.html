@@ -86,6 +86,23 @@ h1{margin:0;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.03em
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs{display:inline-flex;gap:4px;margin:22px 24px 0;padding:4px;border:1.5px solid var(--line2);border-radius:999px}
+.tabs button{display:flex;align-items:center;gap:8px;height:40px;padding:0 22px;border:0;border-radius:999px;background:transparent;font-size:15px;font-weight:500;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:0 24px 22px}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--ink)}
+.opts select{height:40px;border:1.5px solid var(--line2);border-radius:10px;background:var(--bg);padding:0 10px;font:inherit;color:inherit}
+.count button{display:inline-flex;align-items:center;gap:8px;height:42px}
+.count .stop{background:var(--red);border-color:var(--red);color:#fff}
+.count.live b{color:var(--red)}
+#rnum{min-width:110px}
+.rvid{display:block;max-width:100%;margin:0 auto;border:1px solid var(--line);border-radius:14px;background:#000}
+.rth{display:block;position:relative;aspect-ratio:16/10;background:#1c2123}
+.rth img{display:block;width:100%;height:100%;object-fit:cover}
+.rth .play{position:absolute;inset:0;margin:auto;width:34px;height:34px;color:#fff;fill:#fff;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
+.side h2.h2b{margin-top:32px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -105,6 +122,11 @@ h1{margin:0;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.03em
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></symbol>
 <symbol id="i-point" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></symbol>
 </svg>
 
 <nav class="nav">
@@ -116,16 +138,20 @@ h1{margin:0;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.03em
   <aside class="card side" aria-label="History">
     <h2><svg class="ic"><use href="#i-clock"/></svg>Last 5 screenshots</h2>
     <div class="hist-row" id="hist"></div>
+    <h2 class="h2b"><svg class="ic"><use href="#i-video"/></svg>Last 5 recordings</h2>
+    <div class="hist-row" id="rhist"></div>
   </aside>
 
   <main>
     <div class="hero">
       <svg class="logo" width="72" height="72"><use href="#logo"/></svg>
       <h1>DeanShot</h1>
-      <p>Take a screenshot after a short countdown.</p>
+      <p>Capture your screen as a screenshot or a recording.</p>
     </div>
 
     <section class="card" aria-label="Capture and edit">
+      <div class="tabs" role="group" aria-label="Mode"><button id="tabShot" aria-pressed="true"><svg class="ic"><use href="#i-cam"/></svg>Screenshot</button><button id="tabRec" aria-pressed="false"><svg class="ic"><use href="#i-rec"/></svg>Record</button></div>
+      <div id="shotPane">
       <div class="controls">
         <div class="field"><span class="lbl"><svg class="ic"><use href="#i-clock"/></svg>Countdown in seconds</span><div class="chips" id="chips" role="group" aria-label="Countdown seconds"></div></div>
         <div class="divider"></div>
@@ -149,6 +175,30 @@ h1{margin:0;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.03em
         <div class="cropbar" id="cropbar"><span>Choose the area to keep, then apply.</span><button class="apply" id="apply" disabled>Apply crop</button><button id="cropcancel">Cancel</button></div>
         <div class="empty" id="empty"><svg class="ic big"><use href="#i-image"/></svg><span>Pick a countdown, press Screenshot, then choose what to share.<br>Your screenshot will appear here.</span></div>
         <div class="stage" id="stage"><canvas id="view"></canvas><div id="sel"></div><div class="tip" id="tip" role="status"><svg class="ic"><use href="#i-point"/></svg><span>Click and hold on the image, then drag to select the area to keep.</span></div></div>
+      </div>
+      </div>
+      <div id="recPane" hidden>
+        <div class="controls">
+          <div class="field"><span class="lbl"><svg class="ic"><use href="#i-clock"/></svg>Countdown in seconds</span><div class="chips" id="rchips" role="group" aria-label="Countdown seconds"></div></div>
+          <div class="divider"></div>
+          <label class="field custom"><span class="lbl"><svg class="ic"><use href="#i-pencil"/></svg>Or type your own</span><input id="rcustom" type="number" min="1" max="60" inputmode="numeric" placeholder="1 to 60"></label>
+          <button class="go" id="rgo"><svg class="ic" style="width:32px;height:32px"><use href="#i-rec"/></svg><span>Record</span></button>
+        </div>
+        <div class="opts">
+          <label class="tog"><input type="checkbox" id="raudio" checked>Computer sound</label>
+          <label class="tog"><input type="checkbox" id="rmic">Microphone</label>
+          <label class="tog">Quality <select id="rq"><option value="std">Standard (smaller file)</option><option value="high">High</option></select></label>
+        </div>
+        <div class="count" id="rcd" aria-live="polite"><b id="rnum">3</b><span id="rtxt"></span><button id="rfloat" hidden title="Opens a small always-on-top window with the timer, pause and stop">Pop out controls</button><button id="rpause" hidden></button><button class="stop" id="rstop" hidden><svg class="ic"><use href="#i-stop"/></svg>Stop</button><button id="rcancel">Cancel</button></div>
+        <p class="msg" id="rmsg" role="status"></p>
+        <div class="bar" id="rbar">
+          <button id="rsave" disabled><svg class="ic"><use href="#i-save"/></svg>Save</button>
+          <button class="del" id="rdel" disabled><svg class="ic"><use href="#i-trash"/></svg>Delete</button>
+        </div>
+        <div class="viewer">
+          <div class="empty" id="rempty"><svg class="ic big"><use href="#i-video"/></svg><span>Pick a countdown, press Record, then choose what to share.<br>Your recording will appear here.</span></div>
+          <video class="rvid" id="rvid" controls hidden></video>
+        </div>
       </div>
     </section>
   </main>
@@ -284,6 +334,109 @@ function persist(){try{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)render()});
 (function(){const r=document.documentElement;try{const s=localStorage.getItem('deanshot-theme');if(s)r.dataset.theme=s}catch(e){}
 $('#theme').onclick=()=>{const n=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('deanshot-theme',n)}catch(e){}}})();
+
+/* ===== recording ===== */
+let mode='shot',rsecs=3,recs=[],rcur=null,rs=null;
+const RMAX=500*1024*1024,mmss=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'),mb=n=>(n/1048576).toFixed(n<1e7?1:0)+' MB';
+function setMode(m){mode=m;$('#shotPane').hidden=m!=='shot';$('#recPane').hidden=m!=='rec';$('#tabShot').setAttribute('aria-pressed',m==='shot');$('#tabRec').setAttribute('aria-pressed',m==='rec')}
+$('#tabShot').onclick=()=>setMode('shot');$('#tabRec').onclick=()=>setMode('rec');
+$('#hist').addEventListener('click',e=>{if(e.target.closest('.th'))setMode('shot')});
+const rch=$('#rchips');
+[1,2,3,4,5].forEach(n=>{const b=document.createElement('button');b.className='chip';b.textContent=n;b.setAttribute('aria-pressed',n===rsecs);b.onclick=()=>{rsecs=n;$('#rcustom').value='';[...rch.children].forEach(c=>c.setAttribute('aria-pressed',c===b))};rch.appendChild(b)});
+$('#rcustom').oninput=e=>{const v=parseInt(e.target.value,10);[...rch.children].forEach(c=>c.setAttribute('aria-pressed',false));if(v>=1)rsecs=Math.min(v,60)};
+const rsay=(t,err)=>{const m=$('#rmsg');m.textContent=t;m.className='msg'+(err?' err':'')};
+function note(t,b){toast(t);if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{const n=new Notification(t,{body:b});n.onclick=()=>{window.focus();n.close()}}catch(e){}}}
+const el=s=>Math.max(0,Math.floor(((s.state==='paused'?s.pauseAt:Date.now())-s.t0-s.pausedMs)/1000));
+
+function ui(){const s=rs,cd=$('#rcd');
+  if(!s){cd.classList.remove('on');document.title=TITLE;return}
+  const c=s.state==='count',t=c?String(s.left):mmss(s.dur!=null?s.dur:el(s));
+  cd.classList.add('on');cd.classList.toggle('live',s.state==='rec');
+  $('#rnum').textContent=t;
+  $('#rtxt').textContent=c?'Switch to the window or tab you want to record.':(s.state==='paused'?'Paused':'Recording')+' · '+mb(s.size);
+  $('#rpause').hidden=c;$('#rstop').hidden=c;$('#rcancel').hidden=!c;
+  $('#rpause').innerHTML=s.state==='paused'?'<svg class="ic"><use href="#i-rec"/></svg>Resume':'<svg class="ic"><use href="#i-pause"/></svg>Pause';
+  $('#rfloat').hidden=!('documentPictureInPicture' in window)||!!s.pip;
+  document.title=c?s.left+' · get ready…':(s.state==='paused'?'⏸ ':'● ')+t+' · '+TITLE;
+  if(s.pip&&s.pt){s.pt.textContent=t;s.pp.hidden=c;s.px.hidden=c;s.pp.textContent=s.state==='paused'?'Resume':'Pause'}}
+
+function openPip(){const s=rs;if(!s||s.pip||!('documentPictureInPicture' in window))return;
+  documentPictureInPicture.requestWindow({width:340,height:120}).then(w=>{
+    s.pip=w;const d=w.document;d.title='DeanShot';
+    d.body.style.cssText='margin:0;display:flex;align-items:center;justify-content:center;gap:12px;height:100vh;background:#111;color:#fff;font:600 28px system-ui,sans-serif';
+    const t=d.createElement('span');t.style.cssText='min-width:100px;font-variant-numeric:tabular-nums';
+    const mk=(x,bg,f)=>{const b=d.createElement('button');b.textContent=x;b.style.cssText='height:44px;padding:0 18px;border:0;border-radius:999px;font:600 15px system-ui,sans-serif;cursor:pointer;color:#fff;background:'+bg;b.onclick=f;return b};
+    s.pt=t;s.pp=mk('Pause','#3a4143',togglePause);s.px=mk('Stop','#e11d1d',stopRec);
+    d.body.append(t,s.pp,s.px);w.addEventListener('pagehide',()=>{s.pip=null;s.pt=null;ui()});ui();
+  }).catch(()=>rsay('Couldn’t open the floating controls in this browser.',true))}
+
+$('#rgo').onclick=async()=>{
+  if(rs)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||!window.MediaRecorder){rsay('This browser can’t record the screen. Try Chrome, Edge or Firefox on a computer.',true);return}
+  const hq=$('#rq').value==='high';let disp;
+  try{disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:hq?60:30}},audio:$('#raudio').checked})}
+  catch(e){rsay(e&&e.name==='NotAllowedError'?'Screen sharing was declined or blocked. Allow it and try again. If this page is embedded, open it in its own tab.':'Couldn’t start recording. '+(e.message||''),true);return}
+  const s=rs={state:'count',left:rsecs,size:0,chunks:[],pausedMs:0,streams:[disp]};
+  rsay('');$('#rgo').disabled=true;ui();
+  try{
+    if($('#rmic').checked){try{s.streams.push(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}))}catch(e){rsay('Microphone was blocked, so this recording has no mic.',true)}}
+    if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+    const vt=disp.getVideoTracks()[0];
+    vt.addEventListener('ended',()=>{if(rs===s)stopRec()});
+    const aud=s.streams.flatMap(x=>x.getAudioTracks()),tr=[vt];
+    if(aud.length===1)tr.push(aud[0]);
+    else if(aud.length>1){s.ac=new AudioContext();const d=s.ac.createMediaStreamDestination();aud.forEach(a=>s.ac.createMediaStreamSource(new MediaStream([a])).connect(d));tr.push(d.stream.getAudioTracks()[0])}
+    s.stream=new MediaStream(tr);
+    await new Promise(res=>{const end=Date.now()+rsecs*1000;s.iv=setInterval(()=>{s.left=Math.ceil((end-Date.now())/1000);if(s.cancel||s.left<=0){clearInterval(s.iv);res()}else ui()},200)});
+    if(s.cancel){rsay('Cancelled.');return endRec(s)}
+    const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+    const rec=s.rec=new MediaRecorder(s.stream,Object.assign(mime?{mimeType:mime}:{},{videoBitsPerSecond:hq?6e6:2.5e6,audioBitsPerSecond:128e3}));
+    s.mime=rec.mimeType||'video/webm';
+    rec.ondataavailable=e=>{if(!e.data||!e.data.size)return;s.chunks.push(e.data);s.size+=e.data.size;if(s.size>RMAX&&s.state==='rec'){note('Size limit reached','Recording stopped at 500 MB.');stopRec()}};
+    rec.onstop=()=>finish(s);
+    rec.onerror=()=>{rsay('Recording failed. Please try again.',true);stopRec()};
+    rec.start(1000);s.t0=Date.now();s.state='rec';
+    s.timer=setInterval(ui,500);ui();
+    note('Recording started','Press Stop in DeanShot, or end sharing from your browser.');
+    grab(s.stream,vt).then(c=>{s.poster=thumb(c,360)}).catch(()=>{});
+  }catch(e){rsay('Couldn’t start recording. '+(e.message||''),true);endRec(s)}
+};
+
+function togglePause(){const s=rs;if(!s||!s.rec)return;
+  if(s.state==='rec'){s.rec.pause();s.state='paused';s.pauseAt=Date.now()}
+  else if(s.state==='paused'){s.rec.resume();s.pausedMs+=Date.now()-s.pauseAt;s.state='rec'}
+  ui()}
+function stopRec(){const s=rs;if(!s)return;
+  if(s.state==='count'){s.cancel=true;return}
+  if(s.state==='rec'||s.state==='paused'){s.dur=el(s);s.state='stopping';try{s.rec.stop()}catch(e){finish(s)}}}
+function endRec(s){clearInterval(s.iv);clearInterval(s.timer);
+  s.streams.forEach(x=>x.getTracks().forEach(t=>t.stop()));if(s.stream)s.stream.getTracks().forEach(t=>t.stop());
+  if(s.ac)try{s.ac.close()}catch(e){}if(s.pip)try{s.pip.close()}catch(e){}
+  if(rs===s)rs=null;$('#rgo').disabled=false;ui()}
+function finish(s){
+  const blob=new Blob(s.chunks,{type:s.mime}),dur=s.dur||0;
+  endRec(s);
+  if(!blob.size){rsay('Nothing was recorded.',true);return}
+  const e={id:Date.now(),time:new Date(),blob,url:URL.createObjectURL(blob),dur,poster:s.poster};
+  recs.unshift(e);recs.slice(5).forEach(x=>URL.revokeObjectURL(x.url));recs=recs.slice(0,5);rcur=e;
+  setMode('rec');rrender();note('Recording saved','Return to DeanShot to watch, save or delete it.');}
+
+function rrender(){
+  const has=!!rcur,v=$('#rvid');
+  $('#rempty').hidden=has;v.hidden=!has;$('#rsave').disabled=$('#rdel').disabled=!has;
+  if(has){if(v.dataset.id!==String(rcur.id)){v.src=rcur.url;v.dataset.id=rcur.id}}
+  else{v.pause();v.removeAttribute('src');delete v.dataset.id;v.load()}
+  const row=$('#rhist');row.innerHTML='';
+  for(let i=0;i<5;i++){const e=recs[i];
+    if(!e){const d=document.createElement('div');d.className='slot';d.innerHTML='<svg class="ic big"><use href="#i-video"/></svg>';row.appendChild(d);continue}
+    const b=document.createElement('button');b.className='th';b.setAttribute('aria-current',e===rcur);
+    b.innerHTML='<span class="rth">'+(e.poster?'<img alt="" src="'+e.poster+'">':'')+'<svg class="ic play"><use href="#i-play"/></svg></span><small>'+fmt(e.time)+' · '+mmss(e.dur)+'</small>';
+    b.onclick=()=>{rcur=e;setMode('rec');rrender()};row.appendChild(b)}}
+$('#rdel').onclick=()=>{if(!rcur)return;URL.revokeObjectURL(rcur.url);recs=recs.filter(e=>e!==rcur);rcur=recs[0]||null;rrender();toast('Recording deleted')};
+$('#rsave').onclick=()=>{if(!rcur)return;const a=document.createElement('a');a.href=rcur.url;a.download='deanshot-recording-'+rcur.id+(rcur.blob.type.includes('mp4')?'.mp4':'.webm');document.body.appendChild(a);a.click();a.remove();toast('Saved to your downloads')};
+$('#rstop').onclick=stopRec;$('#rcancel').onclick=stopRec;$('#rpause').onclick=togglePause;$('#rfloat').onclick=openPip;
+window.addEventListener('beforeunload',e=>{if(rs&&rs.state!=='count'){e.preventDefault();e.returnValue=''}});
+setMode('shot');rrender();
 </script>
 </body>
 </html>
